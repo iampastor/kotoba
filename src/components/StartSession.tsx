@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { setSessionSize } from "@/lib/progress";
+import { setSessionSize } from "@/lib/session";
 
 const SIZES = [10, 15, 20];
 

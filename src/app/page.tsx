@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StartSession } from "@/components/StartSession";
 
 const features = [
@@ -43,6 +44,12 @@ export default function Home() {
         <div className="mt-9">
           <StartSession />
         </div>
+        <Link
+          href="/words"
+          className="mt-4 text-sm text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline"
+        >
+          Manage word list
+        </Link>
 
         <div className="mt-20 grid w-full gap-5 sm:grid-cols-3">
           {features.map((f) => (

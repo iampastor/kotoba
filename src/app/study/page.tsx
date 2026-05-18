@@ -3,13 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Flashcard } from "@/components/Flashcard";
-import {
-  getSessionSize,
-  loadProgress,
-  pickLeastLearned,
-  recordLearned,
-} from "@/lib/progress";
-import type { Card } from "@/lib/types";
+import { getSessionSize, pickLeastLearned } from "@/lib/session";
+import type { Card, ProgressMap } from "@/lib/types";
 
 type Phase = "loading" | "generating" | "studying" | "done" | "error";
 
@@ -21,6 +16,8 @@ export default function StudyPage() {
   const [index, setIndex] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState("");
   const [sessionKey, setSessionKey] = useState(0);
 
   // Load the word list, pick a session, and generate every card up front.
@@ -32,18 +29,29 @@ export default function StudyPage() {
     setCards([]);
     setIndex(0);
     setFinished(false);
+    setFinishError("");
 
     (async () => {
       try {
-        const res = await fetch("/api/targets");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to load words.");
-        const items: string[] = data.items ?? [];
-        if (items.length === 0) {
-          throw new Error("kotoba.md has no words yet — add some lines to it.");
+        const [wordsRes, progressRes] = await Promise.all([
+          fetch("/api/words"),
+          fetch("/api/progress"),
+        ]);
+        const wordsData = await wordsRes.json();
+        if (!wordsRes.ok) {
+          throw new Error(wordsData.error || "Failed to load words.");
         }
-        const size = Math.min(getSessionSize(), items.length);
-        const picked = pickLeastLearned(items, loadProgress(), size);
+        const progressData = await progressRes.json();
+        if (!progressRes.ok) {
+          throw new Error(progressData.error || "Failed to load progress.");
+        }
+        const words: string[] = wordsData.words ?? [];
+        if (words.length === 0) {
+          throw new Error("kotoba.md has no words yet — add some on the Manage words page.");
+        }
+        const progress: ProgressMap = progressData.progress ?? {};
+        const size = Math.min(getSessionSize(), words.length);
+        const picked = pickLeastLearned(words, progress, size);
         if (cancelled) return;
         setQueue(picked);
         setPhase("generating");
@@ -131,9 +139,27 @@ export default function StudyPage() {
   // Words whose cards generated successfully — the ones the user could review.
   const reviewedTargets = queue.filter((_, i) => cards[i]);
 
-  function markAllFinished() {
-    recordLearned(reviewedTargets);
-    setFinished(true);
+  async function markAllFinished() {
+    setFinishing(true);
+    setFinishError("");
+    try {
+      const res = await fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targets: reviewedTargets }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to save progress.");
+      }
+      setFinished(true);
+    } catch (e) {
+      setFinishError(
+        e instanceof Error ? e.message : "Failed to save progress.",
+      );
+    } finally {
+      setFinishing(false);
+    }
   }
 
   const current = cards[index] ?? null;
@@ -271,9 +297,10 @@ export default function StudyPage() {
               <div className="flex gap-3">
                 <button
                   onClick={markAllFinished}
-                  className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white"
+                  disabled={finishing}
+                  className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white disabled:opacity-60"
                 >
-                  Mark all as finished
+                  {finishing ? "Saving…" : "Mark all as finished"}
                 </button>
                 <button
                   onClick={() => setPhase("studying")}
@@ -282,6 +309,9 @@ export default function StudyPage() {
                   ← Back to cards
                 </button>
               </div>
+              {finishError && (
+                <p className="text-sm text-sakura">{finishError}</p>
+              )}
             </>
           )}
         </Centered>

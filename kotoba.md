@@ -1,8 +1,6 @@
 # kotoba.md — your Japanese study list
-#
 # One word or grammar point per line.
 # Lines starting with "#" and blank lines are ignored.
-# Replace the entries below with your own vocabulary and grammar.
 
 おもてなし
 世間話
