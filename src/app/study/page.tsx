@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Flashcard } from "@/components/Flashcard";
-import { getSessionSize, pickLeastLearned } from "@/lib/session";
+import { pickLeastLearned, SESSION_SIZE } from "@/lib/session";
 import type { Card, ProgressMap } from "@/lib/types";
 
 type Phase = "loading" | "generating" | "studying" | "done" | "error";
@@ -47,10 +47,10 @@ export default function StudyPage() {
         }
         const words: string[] = wordsData.words ?? [];
         if (words.length === 0) {
-          throw new Error("kotoba.md has no words yet — add some on the Manage words page.");
+          throw new Error("Your word list is empty — add some on the Manage words page.");
         }
         const progress: ProgressMap = progressData.progress ?? {};
-        const size = Math.min(getSessionSize(), words.length);
+        const size = Math.min(SESSION_SIZE, words.length);
         const picked = pickLeastLearned(words, progress, size);
         if (cancelled) return;
         setQueue(picked);

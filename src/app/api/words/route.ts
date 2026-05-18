@@ -8,7 +8,7 @@ export async function GET() {
     return Response.json(
       {
         error:
-          "Could not read kotoba.md. Make sure the file exists in the project root.",
+          "Could not read the word source file. Check that it exists (KOTOBA_FILE, default kotoba.md).",
       },
       { status: 500 },
     );
@@ -36,7 +36,7 @@ export async function PUT(request: Request) {
     return Response.json({ words: saved });
   } catch {
     return Response.json(
-      { error: "Could not save kotoba.md." },
+      { error: "Could not save the word source file." },
       { status: 500 },
     );
   }

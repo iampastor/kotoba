@@ -91,8 +91,8 @@ export default function WordsPage() {
 
       <h1 className="text-2xl font-bold tracking-tight">Manage words</h1>
       <p className="mt-1.5 text-sm text-muted">
-        Add, edit, or remove the entries in kotoba.md. Changes are saved back to
-        the file.
+        Add, edit, or remove your study words. Changes are saved back to the
+        source file.
       </p>
 
       {phase === "loading" && (

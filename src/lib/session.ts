@@ -1,19 +1,9 @@
 import type { ProgressMap } from "./types";
 
-// Client-side helpers for setting up a study session. Session size is a
-// small UI preference, so it stays in localStorage.
+// Client-side helpers for setting up a study session.
 
-const SESSION_SIZE_KEY = "kotoba:sessionSize";
-
-export function getSessionSize(): number {
-  if (typeof window === "undefined") return 15;
-  const stored = Number(window.localStorage.getItem(SESSION_SIZE_KEY));
-  return Number.isFinite(stored) && stored > 0 ? stored : 15;
-}
-
-export function setSessionSize(size: number): void {
-  window.localStorage.setItem(SESSION_SIZE_KEY, String(size));
-}
+// How many words a study session covers.
+export const SESSION_SIZE = 20;
 
 function shuffle<T>(items: T[]): T[] {
   const result = [...items];

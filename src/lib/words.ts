@@ -1,20 +1,22 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-// The word list currently lives in kotoba.md. All access goes through
-// getWords/saveWords so the storage can later move to a database without
-// touching the routes or UI.
+// The word list is read from a file — kotoba.md by default, or whatever
+// the KOTOBA_FILE environment variable points to. All access goes through
+// getWords/saveWords so the storage stays swappable.
 
-const FILE_NAME = "kotoba.md";
+const DEFAULT_FILE = "kotoba.md";
 
 const HEADER = [
-  "# kotoba.md — your Japanese study list",
-  "# One word or grammar point per line.",
+  "# Kotoba study list — one word or grammar point per line.",
   '# Lines starting with "#" and blank lines are ignored.',
 ].join("\n");
 
+// Relative KOTOBA_FILE paths resolve from the project root.
 function filePath(): string {
-  return path.join(process.cwd(), FILE_NAME);
+  const configured = process.env.KOTOBA_FILE?.trim();
+  const file = configured || DEFAULT_FILE;
+  return path.isAbsolute(file) ? file : path.join(process.cwd(), file);
 }
 
 function parseWords(raw: string): string[] {
