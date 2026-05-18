@@ -26,7 +26,9 @@ export function Flashcard({ card }: { card: Card }) {
               {ex.reading && (
                 <p className="text-sm text-muted">{ex.reading}</p>
               )}
-              <p className="mt-0.5 text-sm text-foreground/80">{ex.en}</p>
+              <p className="mt-0.5 text-sm text-foreground/80">
+                {ex.translation}
+              </p>
             </li>
           ))}
         </ul>

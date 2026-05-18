@@ -13,13 +13,14 @@ export function loadProgress(): ProgressMap {
   }
 }
 
-export function recordLearned(target: string): void {
+export function recordLearned(targets: string[]): void {
+  if (targets.length === 0) return;
   const progress = loadProgress();
-  const previous = progress[target]?.count ?? 0;
-  progress[target] = {
-    count: previous + 1,
-    lastLearnedAt: new Date().toISOString(),
-  };
+  const now = new Date().toISOString();
+  for (const target of targets) {
+    const previous = progress[target]?.count ?? 0;
+    progress[target] = { count: previous + 1, lastLearnedAt: now };
+  }
   window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
 }
 

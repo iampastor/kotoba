@@ -1,7 +1,7 @@
 export type CardExample = {
   jp: string;
   reading: string;
-  en: string;
+  translation: string;
 };
 
 export type RelatedItem = {
