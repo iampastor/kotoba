@@ -153,6 +153,8 @@ export default function StudyPage() {
 
   // Words whose cards generated successfully — the ones the user could review.
   const reviewedTargets = queue.filter((_, i) => cards[i]);
+  // Words mastered during this session.
+  const masteredCount = queue.filter((t) => masteredSet.has(t)).length;
 
   async function markAllFinished() {
     setFinishing(true);
@@ -315,59 +317,100 @@ export default function StudyPage() {
       )}
 
       {phase === "done" && (
-        <Centered>
-          {finished ? (
-            <>
-              <p className="text-2xl font-bold">✓ お疲れさま！</p>
-              <p className="max-w-sm text-muted">
-                Marked {reviewedTargets.length}{" "}
-                {reviewedTargets.length === 1 ? "word" : "words"} as finished —
-                their learn count went up.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setSessionKey((k) => k + 1)}
-                  className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white"
+        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col lg:min-h-0">
+          <div className="text-center">
+            <p className="text-2xl font-bold">お疲れさま！</p>
+            <p className="mt-1 text-sm text-muted">
+              You reviewed {reviewedTargets.length}{" "}
+              {reviewedTargets.length === 1 ? "word" : "words"}
+              {masteredCount > 0 && ` · ${masteredCount} marked as mastered`}
+            </p>
+          </div>
+
+          <ul className="mt-5 flex-1 divide-y divide-border overflow-y-auto rounded-2xl border border-border bg-card shadow-sm lg:min-h-0">
+            {queue.map((target, i) => {
+              const card = cards[i];
+              return (
+                <li
+                  key={`${target}-${i}`}
+                  className="flex items-center gap-3 px-4 py-3"
                 >
-                  Study again
-                </button>
-                <Link
-                  href="/"
-                  className="rounded-full border border-border bg-card px-6 py-2.5 text-sm font-medium"
-                >
-                  Back home
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-2xl font-bold">Session reviewed</p>
-              <p className="max-w-sm text-muted">
-                You went through {reviewedTargets.length}{" "}
-                {reviewedTargets.length === 1 ? "card" : "cards"}. Mark them as
-                finished to record this review.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={markAllFinished}
-                  disabled={finishing}
-                  className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white disabled:opacity-60"
-                >
-                  {finishing ? "Saving…" : "Mark all as finished"}
-                </button>
-                <button
-                  onClick={() => setPhase("studying")}
-                  className="rounded-full border border-border bg-card px-6 py-2.5 text-sm font-medium"
-                >
-                  ← Back to cards
-                </button>
-              </div>
-              {finishError && (
-                <p className="text-sm text-sakura">{finishError}</p>
-              )}
-            </>
-          )}
-        </Centered>
+                  <div className="min-w-0 flex-1">
+                    {card ? (
+                      <>
+                        <p className="truncate">
+                          <span className="font-medium">{card.term}</span>
+                          {card.reading && (
+                            <span className="ml-2 text-xs text-muted">
+                              {card.reading}
+                            </span>
+                          )}
+                        </p>
+                        <p className="truncate text-sm text-muted">
+                          {card.meaning}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted">
+                        {target} — not generated
+                      </p>
+                    )}
+                  </div>
+                  {masteredSet.has(target) && (
+                    <span className="shrink-0 rounded-full border border-indigo bg-indigo px-2.5 py-0.5 text-xs font-medium text-white">
+                      ★ Mastered
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-5 flex flex-col items-center gap-3">
+            {finished ? (
+              <>
+                <p className="text-sm text-muted">
+                  ✓ Review recorded — learn counts updated.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setSessionKey((k) => k + 1)}
+                    className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white"
+                  >
+                    Study again
+                  </button>
+                  <Link
+                    href="/"
+                    className="rounded-full border border-border bg-card px-6 py-2.5 text-sm font-medium"
+                  >
+                    Back home
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex gap-3">
+                  <button
+                    onClick={markAllFinished}
+                    disabled={finishing}
+                    className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+                  >
+                    {finishing ? "Saving…" : "Mark all as finished"}
+                  </button>
+                  <button
+                    onClick={() => setPhase("studying")}
+                    className="rounded-full border border-border bg-card px-6 py-2.5 text-sm font-medium"
+                  >
+                    ← Back to cards
+                  </button>
+                </div>
+                {finishError && (
+                  <p className="text-sm text-sakura">{finishError}</p>
+                )}
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
