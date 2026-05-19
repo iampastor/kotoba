@@ -24,6 +24,12 @@ export type Card = {
 export type ProgressEntry = {
   count: number;
   lastLearnedAt: string;
+  mastered?: boolean;
 };
 
 export type ProgressMap = Record<string, ProgressEntry>;
+
+export type ChatMessage = {
+  role: "user" | "model";
+  text: string;
+};

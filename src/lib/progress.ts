@@ -32,8 +32,34 @@ export async function recordLearned(targets: string[]): Promise<ProgressMap> {
   for (const target of targets) {
     const word = target.trim();
     if (!word) continue;
-    const previous = progress[word]?.count ?? 0;
-    progress[word] = { count: previous + 1, lastLearnedAt: now };
+    const existing = progress[word] ?? { count: 0, lastLearnedAt: "" };
+    progress[word] = {
+      ...existing,
+      count: existing.count + 1,
+      lastLearnedAt: now,
+    };
+  }
+  await writeFile(filePath(), `${JSON.stringify(progress, null, 2)}\n`, "utf8");
+  return progress;
+}
+
+export async function setMastered(
+  target: string,
+  mastered: boolean,
+): Promise<ProgressMap> {
+  const progress = await getProgress();
+  const word = target.trim();
+  if (word) {
+    const existing = progress[word] ?? { count: 0, lastLearnedAt: "" };
+    if (mastered) {
+      progress[word] = { ...existing, mastered: true };
+    } else {
+      // Drop the flag entirely so the file stays clean.
+      progress[word] = {
+        count: existing.count,
+        lastLearnedAt: existing.lastLearnedAt,
+      };
+    }
   }
   await writeFile(filePath(), `${JSON.stringify(progress, null, 2)}\n`, "utf8");
   return progress;

@@ -11,20 +11,12 @@ export default function Home() {
           Learn Japanese, one word at a time.
         </p>
       </div>
-      <div className="flex flex-col items-center gap-4">
-        <Link
-          href="/study"
-          className="flex h-12 w-60 items-center justify-center rounded-full bg-sakura text-sm font-medium text-white transition-opacity hover:opacity-90"
-        >
-          Start learning
-        </Link>
-        <Link
-          href="/words"
-          className="text-sm text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline"
-        >
-          Manage word list
-        </Link>
-      </div>
+      <Link
+        href="/study"
+        className="flex h-12 w-60 items-center justify-center rounded-full bg-sakura text-sm font-medium text-white transition-opacity hover:opacity-90"
+      >
+        Start learning
+      </Link>
     </main>
   );
 }

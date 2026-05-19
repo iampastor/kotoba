@@ -1,8 +1,16 @@
 import type { Card } from "@/lib/types";
 
-export function Flashcard({ card }: { card: Card }) {
+export function Flashcard({
+  card,
+  mastered,
+  onToggleMastered,
+}: {
+  card: Card;
+  mastered: boolean;
+  onToggleMastered: () => void;
+}) {
   return (
-    <article className="w-full rounded-2xl border border-border bg-card p-7 text-left sm:p-9">
+    <article className="text-left">
       <header className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-4xl font-bold tracking-tight">{card.term}</h2>
@@ -10,9 +18,21 @@ export function Flashcard({ card }: { card: Card }) {
             <p className="mt-1 text-base text-muted">{card.reading}</p>
           )}
         </div>
-        <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium text-indigo">
-          {card.kind === "grammar" ? "文法 Grammar" : "語彙 Word"}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <span className="rounded-full border border-border px-3 py-1 text-xs font-medium text-indigo">
+            {card.kind === "grammar" ? "文法 Grammar" : "語彙 Word"}
+          </span>
+          <button
+            onClick={onToggleMastered}
+            className={
+              mastered
+                ? "rounded-full border border-indigo bg-indigo px-3 py-1 text-xs font-medium text-white transition-colors"
+                : "rounded-full border border-border px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-indigo hover:text-indigo"
+            }
+          >
+            {mastered ? "★ Mastered" : "Mark as mastered"}
+          </button>
+        </div>
       </header>
 
       <p className="mt-4 text-lg font-medium text-sakura">{card.meaning}</p>

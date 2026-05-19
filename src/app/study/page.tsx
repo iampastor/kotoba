@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Flashcard } from "@/components/Flashcard";
+import { CardChat } from "@/components/CardChat";
 import { pickLeastLearned, SESSION_SIZE } from "@/lib/session";
 import type { Card, ProgressMap } from "@/lib/types";
 
@@ -19,6 +20,7 @@ export default function StudyPage() {
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState("");
   const [sessionKey, setSessionKey] = useState(0);
+  const [masteredSet, setMasteredSet] = useState<Set<string>>(new Set());
 
   // Load the word list, pick a session, and generate every card up front.
   useEffect(() => {
@@ -30,6 +32,7 @@ export default function StudyPage() {
     setIndex(0);
     setFinished(false);
     setFinishError("");
+    setMasteredSet(new Set());
 
     (async () => {
       try {
@@ -47,12 +50,24 @@ export default function StudyPage() {
         }
         const words: string[] = wordsData.words ?? [];
         if (words.length === 0) {
-          throw new Error("Your word list is empty — add some on the Manage words page.");
+          throw new Error("Your word list is empty — add some words to kotoba.md.");
         }
         const progress: ProgressMap = progressData.progress ?? {};
-        const size = Math.min(SESSION_SIZE, words.length);
-        const picked = pickLeastLearned(words, progress, size);
+        const mastered = new Set(
+          Object.entries(progress)
+            .filter(([, entry]) => entry?.mastered)
+            .map(([word]) => word),
+        );
+        const learnable = words.filter((word) => !mastered.has(word));
+        if (learnable.length === 0) {
+          throw new Error(
+            "You've mastered every word! Add more to kotoba.md, or unmaster some in progress.json.",
+          );
+        }
+        const size = Math.min(SESSION_SIZE, learnable.length);
+        const picked = pickLeastLearned(learnable, progress, size);
         if (cancelled) return;
+        setMasteredSet(mastered);
         setQueue(picked);
         setPhase("generating");
 
@@ -162,12 +177,38 @@ export default function StudyPage() {
     }
   }
 
+  async function toggleMastered(target: string) {
+    const next = !masteredSet.has(target);
+    setMasteredSet((prev) => {
+      const updated = new Set(prev);
+      if (next) updated.add(target);
+      else updated.delete(target);
+      return updated;
+    });
+    try {
+      const res = await fetch("/api/progress", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target, mastered: next }),
+      });
+      if (!res.ok) throw new Error("Request failed.");
+    } catch {
+      // Revert the optimistic change if the save failed.
+      setMasteredSet((prev) => {
+        const updated = new Set(prev);
+        if (next) updated.delete(target);
+        else updated.add(target);
+        return updated;
+      });
+    }
+  }
+
   const current = cards[index] ?? null;
   const atLast = index >= queue.length - 1;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10">
-      <header className="mb-6 flex items-center justify-between">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-10 lg:h-dvh">
+      <header className="mb-6 flex shrink-0 items-center justify-between">
         <Link
           href="/"
           className="text-sm text-muted transition-colors hover:text-foreground"
@@ -175,7 +216,7 @@ export default function StudyPage() {
           ← Kotoba
         </Link>
         {phase === "studying" && (
-          <span className="text-sm text-muted">
+          <span className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted">
             {index + 1} / {queue.length}
           </span>
         )}
@@ -211,53 +252,65 @@ export default function StudyPage() {
       )}
 
       {phase === "studying" && (
-        <div className="flex flex-1 flex-col">
-          {current ? (
-            <Flashcard card={current} />
-          ) : (
-            <Centered>
-              <p className="text-lg font-medium">This card didn&apos;t generate</p>
-              <p className="max-w-sm text-sm text-muted">
-                No card was generated for{" "}
-                <span className="font-medium text-foreground">
-                  {queue[index]}
-                </span>
-                .
-              </p>
-              <button
-                onClick={retryCard}
-                disabled={retrying}
-                className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white disabled:opacity-60"
-              >
-                {retrying ? "Retrying…" : "Retry this card"}
-              </button>
-            </Centered>
-          )}
+        <div className="flex flex-1 flex-col gap-6 lg:min-h-0 lg:flex-row">
+          <div className="flex h-[32rem] flex-col rounded-2xl border border-border bg-card shadow-sm lg:h-auto lg:min-h-0 lg:flex-1">
+            <div className="min-h-0 flex-1 overflow-y-auto p-7 sm:p-9">
+              {current ? (
+                <Flashcard
+                  card={current}
+                  mastered={masteredSet.has(current.target)}
+                  onToggleMastered={() => toggleMastered(current.target)}
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+                  <p className="text-lg font-medium">
+                    This card didn&apos;t generate
+                  </p>
+                  <p className="max-w-sm text-sm text-muted">
+                    No card was generated for{" "}
+                    <span className="font-medium text-foreground">
+                      {queue[index]}
+                    </span>
+                    .
+                  </p>
+                  <button
+                    onClick={retryCard}
+                    disabled={retrying}
+                    className="rounded-full bg-sakura px-6 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+                  >
+                    {retrying ? "Retrying…" : "Retry this card"}
+                  </button>
+                </div>
+              )}
+            </div>
 
-          <div className="mt-6 flex gap-3">
-            <button
-              onClick={goPrev}
-              disabled={index === 0}
-              className="h-12 flex-1 rounded-full border border-border bg-card text-sm font-medium transition-colors enabled:hover:bg-background disabled:opacity-40"
-            >
-              ← Previous
-            </button>
-            {atLast ? (
+            <div className="flex shrink-0 gap-3 border-t border-border p-4">
               <button
-                onClick={() => setPhase("done")}
-                className="h-12 flex-1 rounded-full bg-sakura text-sm font-medium text-white transition-opacity hover:opacity-90"
+                onClick={goPrev}
+                disabled={index === 0}
+                className="h-12 flex-1 rounded-full border border-border bg-background text-sm font-medium transition-colors enabled:hover:border-foreground/30 disabled:opacity-40"
               >
-                Finish →
+                ← Previous
               </button>
-            ) : (
-              <button
-                onClick={goNext}
-                className="h-12 flex-1 rounded-full bg-sakura text-sm font-medium text-white transition-opacity hover:opacity-90"
-              >
-                Next →
-              </button>
-            )}
+              {atLast ? (
+                <button
+                  onClick={() => setPhase("done")}
+                  className="h-12 flex-1 rounded-full bg-sakura text-sm font-medium text-white transition-opacity hover:opacity-90"
+                >
+                  Finish →
+                </button>
+              ) : (
+                <button
+                  onClick={goNext}
+                  className="h-12 flex-1 rounded-full bg-sakura text-sm font-medium text-white transition-opacity hover:opacity-90"
+                >
+                  Next →
+                </button>
+              )}
+            </div>
           </div>
+
+          {current && <CardChat card={current} />}
         </div>
       )}
 
