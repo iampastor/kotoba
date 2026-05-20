@@ -1,0 +1,23 @@
+services:
+  kotoba:
+    build: .
+    image: kotoba:latest
+    container_name: kotoba
+    ports:
+      - "3000:3000"
+    # GEMINI_API_KEY (required) and optional GEMINI_MODEL / KOTOBA_FILE
+    # are passed through from your shell, or you can fill in .env.local.
+    environment:
+      - GEMINI_API_KEY
+      - GEMINI_MODEL
+      - KOTOBA_FILE
+    env_file:
+      - path: .env.local
+        required: false
+    # Bind-mount the data files so edits and learn progress persist on the host.
+    # Make sure progress.json exists first (`touch progress.json`) — Docker
+    # creates a directory in its place if the file is missing.
+    volumes:
+      - ./kotoba.md:/app/kotoba.md:ro
+      - ./progress.json:/app/progress.json
+    restart: unless-stopped

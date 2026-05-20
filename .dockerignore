@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.gitignore
+.env*
+!.env.example
+.DS_Store
+*.log
+.kotoba-server.*
+README.md
+deploy
+.claude
