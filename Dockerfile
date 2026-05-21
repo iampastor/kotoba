@@ -11,9 +11,10 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Ensure progress.json exists so the runner stage can COPY it,
-# even if no progress.json is present on the host yet.
+# Ensure progress.json and public/ exist so the runner stage can COPY them.
+# (Git doesn't track empty dirs, so public/ may be missing in Cloud Build checkouts.)
 RUN [ -f progress.json ] || echo '{}' > progress.json
+RUN mkdir -p public
 RUN npm run build
 
 # 3. Minimal runtime image — only the standalone server, static assets, and public/
