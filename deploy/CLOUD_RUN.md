@@ -39,9 +39,9 @@ IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/kotoba:latest
 # Easiest — Cloud Build, no local Docker needed:
 gcloud builds submit --tag $IMAGE
 
-# Or build locally and push:
-# docker build -t $IMAGE .
-# docker push $IMAGE
+# Or build locally and push (Apple Silicon needs --platform linux/amd64,
+# otherwise Cloud Run rejects the ARM64 image with an exec format error):
+# docker buildx build --platform linux/amd64 -t $IMAGE --push .
 ```
 
 Whatever `progress.json` exists on the host at build time gets baked in. To lock in your current learn counts, make sure your local `progress.json` reflects the state you want.
@@ -73,6 +73,29 @@ For a custom domain, map it in Cloud Console → Cloud Run → kotoba → **Cust
 gcloud builds submit --tag $IMAGE
 gcloud run deploy kotoba --image $IMAGE --region $REGION
 ```
+
+---
+
+## 5. Continuous deployment from GitHub (push-to-deploy)
+
+Once the initial deploy is live, wire up automatic redeploys on every push:
+
+1. Push this repo to GitHub if you haven't already.
+
+2. In the Cloud Console open **Cloud Run → kotoba**, click **Edit & deploy new revision**, then under **Source** toggle **Continuously deploy new revisions from a source repository** on and click **Set up with Cloud Build**.
+
+3. On first use, you'll be prompted to install the **Google Cloud Build** GitHub app on your repo (needs admin on the repo).
+
+4. Select the repo, set branch pattern `^main$` (or your branch), build type **Dockerfile**, file location `/Dockerfile`, then **Save**.
+
+5. A build kicks off immediately. Every subsequent `git push` to that branch will:
+   - run Cloud Build (on AMD64 — no exec-format errors from local-build mismatches),
+   - push to Artifact Registry,
+   - deploy a new Cloud Run revision with zero downtime.
+
+Env vars and Secret Manager bindings already set on the service are preserved across automatic deploys — set them once.
+
+**Cost:** Cloud Build's free tier is 120 build-minutes/day; a Kotoba build is ~2–3 min, well within free.
 
 ---
 
